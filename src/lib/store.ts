@@ -1,3 +1,4 @@
+import { neon } from '@neondatabase/serverless';
 import { getShopReport } from './genrank/client';
 import type { ShopReport } from './genrank/types';
 
@@ -10,18 +11,21 @@ export interface SharedReportRecord {
   createdAt: string;
 }
 
+export interface SaveSharedReportInput {
+  entityId: string;
+  entitySlug: string;
+  categoryKey: string;
+  report: ShopReport;
+}
+
 /**
  * Persistence adapter interface for shared reports.
- * Automatically uses Supabase PostgREST when SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY
- * are set, and falls back to the in-memory store otherwise.
+ * Priority 1: Neon Postgres when DATABASE_URL is set.
+ * Priority 2: Supabase PostgREST when SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are set.
+ * Priority 3: In-memory store + deterministic slug fallback.
  */
 export interface ShareStoreAdapter {
-  save(input: {
-    entityId: string;
-    entitySlug: string;
-    categoryKey: string;
-    report: ShopReport;
-  }): Promise<SharedReportRecord>;
+  save(input: SaveSharedReportInput): Promise<SharedReportRecord>;
   getById(id: string): Promise<SharedReportRecord | null>;
 }
 
@@ -48,6 +52,28 @@ export function buildDeterministicShareId(
   return `${safeSlug}--${encodeURIComponent(categoryKey)}`;
 }
 
+function computeShareId(input: SaveSharedReportInput): string {
+  const isDefaultCategory =
+    input.report.entity.categories[0]?.key === input.categoryKey;
+  return buildDeterministicShareId(
+    input.entitySlug,
+    input.categoryKey,
+    isDefaultCategory
+  );
+}
+
+function parsePayload(raw: unknown): ShopReport {
+  if (typeof raw === 'string') {
+    return JSON.parse(raw) as ShopReport;
+  }
+  return raw as ShopReport;
+}
+
+function getDatabaseUrl(): string | null {
+  const url = process.env.DATABASE_URL?.trim();
+  return url && url.length > 0 ? url : null;
+}
+
 function getSupabaseConfig(): { url: string; serviceRoleKey: string } | null {
   const url = process.env.SUPABASE_URL?.trim();
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
@@ -60,6 +86,75 @@ function getSupabaseConfig(): { url: string; serviceRoleKey: string } | null {
   };
 }
 
+class NeonShareStore implements ShareStoreAdapter {
+  constructor(private readonly databaseUrl: string) {}
+
+  async save(input: SaveSharedReportInput): Promise<SharedReportRecord> {
+    const sql = neon(this.databaseUrl);
+    const id = computeShareId(input);
+    const weekStart = input.report.meta.toWeek;
+    const payloadJson = JSON.stringify(input.report);
+
+    const rows = (await sql`
+      INSERT INTO public.shared_reports (id, entity_id, category_key, week_start, payload)
+      VALUES (${id}, ${input.entityId}, ${input.categoryKey}, ${weekStart}, ${payloadJson}::jsonb)
+      ON CONFLICT (id) DO UPDATE SET
+        entity_id = EXCLUDED.entity_id,
+        category_key = EXCLUDED.category_key,
+        week_start = EXCLUDED.week_start,
+        payload = EXCLUDED.payload
+      RETURNING created_at
+    `) as Array<{ created_at?: string | Date }>;
+
+    const createdAtRaw = rows[0]?.created_at;
+    const createdAt =
+      createdAtRaw instanceof Date
+        ? createdAtRaw.toISOString()
+        : createdAtRaw
+          ? String(createdAtRaw)
+          : new Date().toISOString();
+
+    return {
+      id,
+      entityId: input.entityId,
+      entitySlug: input.entitySlug,
+      categoryKey: input.categoryKey,
+      report: input.report,
+      createdAt,
+    };
+  }
+
+  async getById(id: string): Promise<SharedReportRecord | null> {
+    const sql = neon(this.databaseUrl);
+    const rows = (await sql`
+      SELECT payload, created_at
+      FROM public.shared_reports
+      WHERE id = ${id}
+      LIMIT 1
+    `) as Array<{ payload: unknown; created_at?: string | Date }>;
+
+    const row = rows[0];
+    if (!row) return null;
+
+    const report = parsePayload(row.payload);
+    const createdAt =
+      row.created_at instanceof Date
+        ? row.created_at.toISOString()
+        : row.created_at
+          ? String(row.created_at)
+          : report.meta.generatedAt;
+
+    return {
+      id,
+      entityId: report.entity.id,
+      entitySlug: report.entity.slug,
+      categoryKey: report.entity.activeCategory.key,
+      report,
+      createdAt,
+    };
+  }
+}
+
 interface SupabaseSharedReportRow {
   id: string;
   entity_id: string;
@@ -67,39 +162,6 @@ interface SupabaseSharedReportRow {
   week_start: string;
   payload: ShopReport;
   created_at: string;
-}
-
-class InMemoryShareStore implements ShareStoreAdapter {
-  async save(input: {
-    entityId: string;
-    entitySlug: string;
-    categoryKey: string;
-    report: ShopReport;
-  }): Promise<SharedReportRecord> {
-    const isDefaultCategory =
-      input.report.entity.categories[0]?.key === input.categoryKey;
-    const id = buildDeterministicShareId(
-      input.entitySlug,
-      input.categoryKey,
-      isDefaultCategory
-    );
-
-    const record: SharedReportRecord = {
-      id,
-      entityId: input.entityId,
-      entitySlug: input.entitySlug,
-      categoryKey: input.categoryKey,
-      report: input.report,
-      createdAt: new Date().toISOString(),
-    };
-
-    getMemoryMap().set(id, record);
-    return record;
-  }
-
-  async getById(id: string): Promise<SharedReportRecord | null> {
-    return getMemoryMap().get(id) ?? null;
-  }
 }
 
 class SupabaseShareStore implements ShareStoreAdapter {
@@ -117,19 +179,8 @@ class SupabaseShareStore implements ShareStoreAdapter {
     };
   }
 
-  async save(input: {
-    entityId: string;
-    entitySlug: string;
-    categoryKey: string;
-    report: ShopReport;
-  }): Promise<SharedReportRecord> {
-    const isDefaultCategory =
-      input.report.entity.categories[0]?.key === input.categoryKey;
-    const id = buildDeterministicShareId(
-      input.entitySlug,
-      input.categoryKey,
-      isDefaultCategory
-    );
+  async save(input: SaveSharedReportInput): Promise<SharedReportRecord> {
+    const id = computeShareId(input);
 
     const res = await fetch(
       `${this.url}/rest/v1/shared_reports?on_conflict=id`,
@@ -195,27 +246,53 @@ class SupabaseShareStore implements ShareStoreAdapter {
   }
 }
 
+class InMemoryShareStore implements ShareStoreAdapter {
+  async save(input: SaveSharedReportInput): Promise<SharedReportRecord> {
+    const id = computeShareId(input);
+
+    const record: SharedReportRecord = {
+      id,
+      entityId: input.entityId,
+      entitySlug: input.entitySlug,
+      categoryKey: input.categoryKey,
+      report: input.report,
+      createdAt: new Date().toISOString(),
+    };
+
+    getMemoryMap().set(id, record);
+    return record;
+  }
+
+  async getById(id: string): Promise<SharedReportRecord | null> {
+    return getMemoryMap().get(id) ?? null;
+  }
+}
+
 const memoryStore = new InMemoryShareStore();
+
+function resolveAdapter(): ShareStoreAdapter {
+  const databaseUrl = getDatabaseUrl();
+  if (databaseUrl) {
+    return new NeonShareStore(databaseUrl);
+  }
+  const supabaseCfg = getSupabaseConfig();
+  if (supabaseCfg) {
+    return new SupabaseShareStore(supabaseCfg.url, supabaseCfg.serviceRoleKey);
+  }
+  return memoryStore;
+}
 
 export const shareStore: ShareStoreAdapter = {
   async save(input) {
-    const cfg = getSupabaseConfig();
-    if (cfg) {
-      return new SupabaseShareStore(cfg.url, cfg.serviceRoleKey).save(input);
-    }
-    return memoryStore.save(input);
+    return resolveAdapter().save(input);
   },
   async getById(id) {
-    const cfg = getSupabaseConfig();
-    if (cfg) {
-      return new SupabaseShareStore(cfg.url, cfg.serviceRoleKey).getById(id);
-    }
-    return memoryStore.getById(id);
+    return resolveAdapter().getById(id);
   },
 };
 
 /**
- * Resolves a shared report by ID from the ShareStoreAdapter,
+ * Resolves a shared report by ID from the active ShareStoreAdapter,
  * falling back to deterministic slug resolution (`{slug}` or `{slug}--{categoryKey}`)
  * so links remain valid across restarts or direct URL visits in Stage 1.
  */

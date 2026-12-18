@@ -30,4 +30,4 @@ npm run start
 - **서버 API 라우트 (`/api/search`, `/api/report`, `/api/share`)**: 브라우저로 API 키를 노출하지 않고 서버에서만 `https://www.genrank.com/api/v2` 엔드포인트(`/entities/search`, `/entities/{id}`, `/entities/{id}/graph`, `/entities/{id}/history`, `/categories/{key}/matrix`, `/categories/{key}/rankings`, `/runs`)를 호출합니다.
 - **주간 인메모리 캐시**: GenRank 집계 주(일요일 00:00 KST 시작) 및 `/runs` 완료 상태(`status === 'completed'`)를 기준으로 응답을 캐시하고, `429` 및 부분 응답 실패를 안전하게 처리합니다.
 - **결정론적 리포트 빌더 & 공유 스토어**: LLM 호출 없이 고정 규칙으로 5개 블록(언급 현황·AI별 카드 6개·함께 불린 가게 TOP 3·최근 4주 추세 SVG 차트·다음 주 할 일 3가지)을 생성하며, `/r/[id]` 공유 URL 및 A4 1장 인쇄 레이아웃(`@media print`)을 제공합니다.
-- **Stage 2 공유 저장소 (Supabase 1-Table 어댑터)**: `SUPABASE_URL`과 `SUPABASE_SERVICE_ROLE_KEY`를 설정하면 `supabase/schema.sql`의 단일 테이블(`public.shared_reports`)에 PostgREST `fetch`로 공유 리포트를 영속 저장하며, 미설정 시 인메모리 스토어로 자동 폴백합니다.
+- **Stage 2 공유 저장소 (Neon Postgres 우선 / Supabase 폴백)**: `DATABASE_URL`이 설정되면 Neon Postgres(`@neondatabase/serverless`)로 `public.shared_reports` 테이블(`supabase/schema.sql`)에 영속 저장하고, 미설정 시 `SUPABASE_URL`·`SUPABASE_SERVICE_ROLE_KEY` 기반 Supabase PostgREST, 둘 다 없으면 인메모리 스토어로 자동 폴백합니다.
