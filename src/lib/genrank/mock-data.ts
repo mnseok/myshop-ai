@@ -106,6 +106,7 @@ export const MOCK_ENTITIES_SEARCH: EntityHit[] = [
 interface MockEntityBundle {
   detail: EntityDetailResponse;
   graph: EntityGraphResponse;
+  competitorGraph: EntityGraphResponse;
   history: EntityHistoryResponse;
   matrices: Record<string, CategoryMatrixResponse>;
 }
@@ -139,9 +140,34 @@ export const MOCK_ENTITY_BUNDLES: Record<string, MockEntityBundle> = {
           { model_id: 'google_ai_overview', trials: 24, mentions: 6, mean_rank: 4.2, cited: 3 },
         ],
         questions: [
-          { id: 'q1', text: '송도에서 임플란트 잘하는 치과 추천해줘' },
-          { id: 'q2', text: '인천 송도동 주말 진료하는 치과 어디가 좋아?' },
-          { id: 'q3', text: '송도 신도시 신경치료 통증 적은 치과' },
+          {
+            id: 'q1',
+            slug: 'songdo-implant-dentist',
+            text: '송도에서 임플란트 잘하는 치과 추천해줘',
+            inclusion_rate_4w: 0.78,
+            mean_rank: 2.5,
+          },
+          {
+            id: 'q2',
+            slug: 'songdo-weekend-dentist',
+            text: '인천 송도동 주말 진료하는 치과 어디가 좋아?',
+            inclusion_rate_4w: 0.56,
+            mean_rank: 3.4,
+          },
+          {
+            id: 'q3',
+            slug: 'songdo-root-canal-dentist',
+            text: '송도 신도시 신경치료 통증 적은 치과',
+            inclusion_rate_4w: 0.25,
+            mean_rank: 5.1,
+          },
+          {
+            id: 'q4',
+            slug: 'songdo-wisdom-tooth-dentist',
+            text: '송도 매복 사랑니 당일 발치 가능한 치과',
+            inclusion_rate_4w: 0,
+            mean_rank: null,
+          },
         ],
         peers: [
           { id: 'ent_songdo_seoulbareun', slug: 'songdo-seoul-bareun', name: '송도 서울바른치과', rank: 1 },
@@ -192,6 +218,19 @@ export const MOCK_ENTITY_BUNDLES: Record<string, MockEntityBundle> = {
         { domain: 'modoodoc.com', type: 'review_platform', answers: 18, questions: 12, surfaces: 3 },
         { domain: 'blog.naver.com', type: 'blog', answers: 14, questions: 10, surfaces: 3 },
         { domain: 'place.map.kakao.com', type: 'directory', answers: 11, questions: 8, surfaces: 2 },
+      ],
+    },
+    competitorGraph: {
+      scope: 'category',
+      window: { to_week: '2026-12-13', weeks: 4 },
+      co_mentions: [],
+      sources: [
+        { domain: 'map.naver.com', type: 'directory', answers: 38, questions: 22, surfaces: 6 },
+        { domain: 'gangnamunni.com', type: 'review_platform', answers: 24, questions: 15, surfaces: 5 },
+        { domain: 'modoodoc.com', type: 'review_platform', answers: 22, questions: 14, surfaces: 5 },
+        { domain: 'goodoc.co.kr', type: 'review_platform', answers: 19, questions: 12, surfaces: 4 },
+        { domain: 'blog.naver.com', type: 'blog', answers: 17, questions: 11, surfaces: 4 },
+        { domain: 'kakao.com', type: 'directory', answers: 14, questions: 9, surfaces: 3 },
       ],
     },
     history: {
@@ -306,8 +345,34 @@ export const MOCK_ENTITY_BUNDLES: Record<string, MockEntityBundle> = {
           { model_id: 'google_ai_overview', trials: 28, mentions: 5, mean_rank: 4.0, cited: 3 },
         ],
         questions: [
-          { id: 'q1', text: '강남역 근처 레이어드컷 잘하는 미용실' },
-          { id: 'q2', text: '강남 손상모 복구펌 전문 헤어샵 추천' },
+          {
+            id: 'q1',
+            slug: 'gangnam-layered-cut',
+            text: '강남역 근처 레이어드컷 잘하는 미용실',
+            inclusion_rate_4w: 0.86,
+            mean_rank: 1.8,
+          },
+          {
+            id: 'q2',
+            slug: 'gangnam-damage-perm',
+            text: '강남 손상모 복구펌 전문 헤어샵 추천',
+            inclusion_rate_4w: 0.72,
+            mean_rank: 2.2,
+          },
+          {
+            id: 'q3',
+            slug: 'gangnam-mens-down-perm',
+            text: '역삼동 남자 아이롱 다운펌 잘하는 곳',
+            inclusion_rate_4w: 0.34,
+            mean_rank: 4.5,
+          },
+          {
+            id: 'q4',
+            slug: 'gangnam-morning-hair',
+            text: '강남 아침 9시 오픈 출근 전 드라이 미용실',
+            inclusion_rate_4w: 0,
+            mean_rank: null,
+          },
         ],
         peers: [
           { id: 'ent_chahong_gangnam', slug: 'chahong-ardor-gangnam', name: '차홍아르더 강남점', rank: 1 },
@@ -349,6 +414,18 @@ export const MOCK_ENTITY_BUNDLES: Record<string, MockEntityBundle> = {
         { domain: 'place.naver.com', type: 'directory', answers: 27, questions: 19, surfaces: 5 },
         { domain: 'wonderhair-gangnam.co.kr', type: 'official', answers: 12, questions: 9, surfaces: 3 },
         { domain: 'instagram.com', type: 'social', answers: 15, questions: 11, surfaces: 3 },
+      ],
+    },
+    competitorGraph: {
+      scope: 'category',
+      window: { to_week: '2026-12-13', weeks: 4 },
+      co_mentions: [],
+      sources: [
+        { domain: 'place.naver.com', type: 'directory', answers: 34, questions: 22, surfaces: 6 },
+        { domain: 'blog.naver.com', type: 'blog', answers: 26, questions: 17, surfaces: 5 },
+        { domain: 'kakao.com', type: 'directory', answers: 18, questions: 13, surfaces: 4 },
+        { domain: 'instagram.com', type: 'social', answers: 17, questions: 12, surfaces: 4 },
+        { domain: 'youtube.com', type: 'video', answers: 15, questions: 9, surfaces: 3 },
       ],
     },
     history: {
@@ -473,8 +550,34 @@ export const MOCK_ENTITY_BUNDLES: Record<string, MockEntityBundle> = {
           { model_id: 'google_ai_overview', trials: 20, mentions: 0, mean_rank: null, cited: 0 },
         ],
         questions: [
-          { id: 'q1', text: '인천 연수구 도수치료 잘하는 정형외과' },
-          { id: 'q2', text: '연수동 허리 디스크 비수술 정형외과 추천' },
+          {
+            id: 'q1',
+            slug: 'yeonsu-manual-therapy',
+            text: '인천 연수구 도수치료 잘하는 정형외과',
+            inclusion_rate_4w: 0.42,
+            mean_rank: 5.5,
+          },
+          {
+            id: 'q2',
+            slug: 'yeonsu-disc-clinic',
+            text: '연수동 허리 디스크 비수술 정형외과 추천',
+            inclusion_rate_4w: 0.25,
+            mean_rank: 6.2,
+          },
+          {
+            id: 'q3',
+            slug: 'yeonsu-night-ortho',
+            text: '연수구 평일 야간 진료 정형외과 어디 있나요',
+            inclusion_rate_4w: 0,
+            mean_rank: null,
+          },
+          {
+            id: 'q4',
+            slug: 'yeonsu-shoulder-clinic',
+            text: '옥련동 회전근개 어깨 통증 체외충격파 병원',
+            inclusion_rate_4w: 0,
+            mean_rank: null,
+          },
         ],
         peers: [
           { id: 'ent_yeonsu_himchan', slug: 'yeonsu-himchan', name: '연수 힘찬정형외과', rank: 1 },
@@ -515,6 +618,18 @@ export const MOCK_ENTITY_BUNDLES: Record<string, MockEntityBundle> = {
         { domain: 'hidoc.co.kr', type: 'medical_portal', answers: 22, questions: 15, surfaces: 4 },
         { domain: 'map.naver.com', type: 'directory', answers: 17, questions: 12, surfaces: 3 },
         { domain: 'goodoc.co.kr', type: 'review_platform', answers: 10, questions: 7, surfaces: 2 },
+      ],
+    },
+    competitorGraph: {
+      scope: 'category',
+      window: { to_week: '2026-12-13', weeks: 4 },
+      co_mentions: [],
+      sources: [
+        { domain: 'hidoc.co.kr', type: 'medical_portal', answers: 28, questions: 18, surfaces: 5 },
+        { domain: 'modoodoc.com', type: 'review_platform', answers: 20, questions: 14, surfaces: 4 },
+        { domain: 'blog.naver.com', type: 'blog', answers: 16, questions: 11, surfaces: 4 },
+        { domain: 'map.naver.com', type: 'directory', answers: 15, questions: 10, surfaces: 3 },
+        { domain: 'kakao.com', type: 'directory', answers: 11, questions: 7, surfaces: 3 },
       ],
     },
     history: {

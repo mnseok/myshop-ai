@@ -289,10 +289,13 @@ export async function getShopReport(params: {
       throw new GenRankApiError('리포트를 불러오는 중 일시적인 오류가 발생했습니다.', 502);
     }
 
+    const resolvedEntityId =
+      entityId === 'ent_yeonsu_barun' ? 'ent_yeonsu_bareun' : entityId;
+
     const bundle =
-      MOCK_ENTITY_BUNDLES[entityId] ??
+      MOCK_ENTITY_BUNDLES[resolvedEntityId] ??
       Object.values(MOCK_ENTITY_BUNDLES).find(
-        (b) => b.detail.entity.slug === entityId
+        (b) => b.detail.entity.slug === resolvedEntityId
       );
 
     if (!bundle) {
@@ -326,6 +329,7 @@ export async function getShopReport(params: {
 
     const partialFailedItems: string[] = [];
     const graph = demo === 'partial' ? null : bundle.graph;
+    const competitorGraph = demo === 'partial' ? null : bundle.competitorGraph;
     if (demo === 'partial') {
       partialFailedItems.push('함께 불린 가게·출처');
     }
@@ -333,6 +337,7 @@ export async function getShopReport(params: {
     return buildShopReport({
       entity: bundle.detail.entity,
       graph,
+      competitorGraph,
       history: bundle.history,
       matrix,
       requestedCategoryKey: activeCatKey,
@@ -417,6 +422,19 @@ export async function getShopReport(params: {
     partialFailedItems.push('AI별 순위 표');
   }
 
+  const topCompetitorId = graph?.co_mentions?.find((c) => c.id !== entityId)?.id;
+  let competitorGraph: EntityGraphResponse | null = null;
+  if (topCompetitorId) {
+    try {
+      competitorGraph = await fetchGenRankJson<EntityGraphResponse>(
+        `/entities/${encodeURIComponent(topCompetitorId)}/graph?language=ko`,
+        weeklyTtl
+      );
+    } catch {
+      competitorGraph = null;
+    }
+  }
+
   const runsList = runsResult?.runs ?? [];
   const latestRun = runsList[0];
   const completedRun = runsList.find((r) => r.status === 'completed');
@@ -428,6 +446,7 @@ export async function getShopReport(params: {
   return buildShopReport({
     entity,
     graph,
+    competitorGraph,
     history,
     matrix,
     requestedCategoryKey: activeCatKey,

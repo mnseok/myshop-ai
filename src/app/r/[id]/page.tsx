@@ -37,7 +37,7 @@ export default async function SharedReportPage({ params }: SharedReportPageProps
   return (
     <main className="flex-1 px-4 py-6 sm:px-6 sm:py-8">
       <ShareToolbar sharePath={`/r/${record.id}`} />
-      <ReportView report={record.report} />
+      <ReportView report={record.report} sharePath={`/r/${record.id}`} />
     </main>
   );
 }

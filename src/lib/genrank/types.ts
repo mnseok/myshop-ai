@@ -49,7 +49,17 @@ export interface EntityDetailEntity {
   region_id: string | null;
   parent_entity_id: string | null;
   models: ModelStats[];
-  questions: Array<{ id?: string; text: string; category?: string } | string>;
+  questions: Array<
+    | {
+        id?: string;
+        slug?: string;
+        text: string;
+        category?: string;
+        inclusion_rate_4w?: number;
+        mean_rank?: number | null;
+      }
+    | string
+  >;
   peers: Array<{ id: string; slug: string; name: string; rank?: number }>;
   categories: (string | CategoryInfo)[];
   region: { id: string; name: string } | string | null;
@@ -191,6 +201,37 @@ export interface HistoryPoint {
   methodologyChangedFromPrev: boolean;
 }
 
+export interface SourceGapItem {
+  domain: string;
+  type: string;
+  answers: number;
+  surfaces: number;
+}
+
+export interface CompetitorSourceGap {
+  competitorName: string;
+  competitorId: string;
+  missingDomains: SourceGapItem[];
+  sharedDomainCount: number;
+}
+
+export interface QuestionBreakdownItem {
+  slug: string;
+  text: string;
+  inclusionRatePct: number;
+  meanRank: number | null;
+  status: 'strong' | 'weak' | 'missed';
+}
+
+export interface CertificateSummary {
+  eligible: boolean;
+  mentionedCount: number;
+  totalModels: number;
+  threshold: number;
+  missingCountToQualify: number;
+  mentionedAiNames: string[];
+}
+
 export interface ShopReport {
   entity: {
     id: string;
@@ -235,6 +276,9 @@ export interface ShopReport {
   };
   actions: string[];
   sources: GraphSource[];
+  sourceGap: CompetitorSourceGap | null;
+  questionBreakdown: QuestionBreakdownItem[];
+  certificate: CertificateSummary;
   footerText: string;
 }
 

@@ -178,8 +178,18 @@ export function SearchWorkspace({ isMockMode }: SearchWorkspaceProps) {
           <p className="mt-1.5 leading-relaxed text-stone-600">
             AI 노출을 추적하는 도구는 이미 여럿 있습니다. 대부분 마케터용 대시보드이고 월 구독입니다.
             이 서비스는 GenRank 주간 인덱스를 사장님 언어로 번역해, 가게 이름 하나로 A4 한 장에
-            &ldquo;어느 AI가 우리를 빼는지&rdquo;와 &ldquo;다음 주에 할 일 3가지&rdquo;를 남깁니다.
+            두 가지를 바로 남깁니다.
           </p>
+          <ul className="mt-1.5 list-disc space-y-1 pl-4 leading-relaxed text-stone-600">
+            <li>
+              <strong className="text-zinc-800">경쟁사 인용 출처 차집합 &amp; 질문별 승패</strong>:
+              경쟁사만 인용되는 출처 도메인을 교차 계산해 이번 주 뚫어야 할 출처를 바로 제시합니다.
+            </li>
+            <li>
+              <strong className="text-zinc-800">매장 부착용 AI 추천 인증서</strong>:
+              상위 언급 가게는 GenRank 검증 링크·QR이 담긴 A4 인증서로 바로 홍보에 활용할 수 있습니다.
+            </li>
+          </ul>
         </details>
 
         <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-2 sm:flex-row">
@@ -402,7 +412,7 @@ export function SearchWorkspace({ isMockMode }: SearchWorkspaceProps) {
             </div>
           )}
 
-          <ReportView report={report} />
+          <ReportView report={report} sharePath={shareUrl} />
         </div>
       )}
     </div>

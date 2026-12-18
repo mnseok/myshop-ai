@@ -2,18 +2,23 @@ import { AI_SURFACES, MOCK_CATEGORIES } from './mock-data';
 import type {
   CategoryInfo,
   CategoryMatrixResponse,
+  CertificateSummary,
   CoMentionRow,
+  CompetitorSourceGap,
   EntityDetailEntity,
   EntityGraphResponse,
   EntityHistoryResponse,
   HistoryPoint,
+  QuestionBreakdownItem,
   ShopReport,
+  SourceGapItem,
   SurfaceCard,
 } from './types';
 
 export interface BuildReportInput {
   entity: EntityDetailEntity;
   graph: EntityGraphResponse | null;
+  competitorGraph?: EntityGraphResponse | null;
   history: EntityHistoryResponse | null;
   matrix: CategoryMatrixResponse | null;
   requestedCategoryKey?: string | null;
@@ -89,6 +94,7 @@ export function buildShopReport(input: BuildReportInput): ShopReport {
   const {
     entity,
     graph,
+    competitorGraph = null,
     history,
     matrix,
     requestedCategoryKey,
@@ -237,6 +243,94 @@ export function buildShopReport(input: BuildReportInput): ShopReport {
       ? `${coMentionItems[0].name}가 우리보다 먼저 불립니다. 이 가게가 어떤 채널에서 인용되는지가 다음 힌트입니다.`
       : null;
 
+  // 5b. Competitor Citation Source Diff (competitor.sources - our.sources)
+  const topCompetitorRef =
+    graph?.co_mentions?.find((c) => c.id !== entity.id) ?? entity.peers?.[0] ?? null;
+  let sourceGap: CompetitorSourceGap | null = null;
+
+  if (competitorGraph && topCompetitorRef) {
+    const ourDomains = new Set(
+      (graph?.sources ?? [])
+        .map((s) => normalizeHostname(s.domain))
+        .filter((d): d is string => Boolean(d))
+    );
+    const seenCompetitorDomains = new Set<string>();
+    const missingCandidates: SourceGapItem[] = [];
+    let sharedDomainCount = 0;
+
+    for (const src of competitorGraph.sources ?? []) {
+      const norm = normalizeHostname(src.domain);
+      if (!norm || seenCompetitorDomains.has(norm)) continue;
+      seenCompetitorDomains.add(norm);
+
+      if (ourDomains.has(norm)) {
+        sharedDomainCount += 1;
+      } else {
+        missingCandidates.push({
+          domain: norm,
+          type: src.type,
+          answers: src.answers,
+          surfaces: src.surfaces,
+        });
+      }
+    }
+
+    missingCandidates.sort(
+      (a, b) => b.surfaces - a.surfaces || b.answers - a.answers
+    );
+
+    sourceGap = {
+      competitorName: topCompetitorRef.name,
+      competitorId: topCompetitorRef.id,
+      missingDomains: missingCandidates.slice(0, 4),
+      sharedDomainCount,
+    };
+  }
+
+  // 5c. Question Win/Loss Breakdown (top 4 active questions)
+  const questionBreakdown: QuestionBreakdownItem[] = (entity.questions ?? [])
+    .slice(0, 4)
+    .map((q, idx) => {
+      if (typeof q === 'string') {
+        const pct = Math.round(entity.score_summary.inclusion_rate_4w * 100);
+        return {
+          slug: `q-${idx + 1}`,
+          text: q,
+          inclusionRatePct: pct,
+          meanRank: null,
+          status: pct >= 50 ? 'strong' : pct >= 1 ? 'weak' : 'missed',
+        };
+      }
+
+      const rawRate =
+        typeof q.inclusion_rate_4w === 'number'
+          ? q.inclusion_rate_4w
+          : entity.score_summary.inclusion_rate_4w;
+      const pct = Math.max(
+        0,
+        Math.min(100, Math.round(rawRate <= 1 ? rawRate * 100 : rawRate))
+      );
+
+      return {
+        slug: q.slug || q.id || `q-${idx + 1}`,
+        text: q.text,
+        inclusionRatePct: pct,
+        meanRank: q.mean_rank ?? null,
+        status: pct >= 50 ? 'strong' : pct >= 1 ? 'weak' : 'missed',
+      };
+    });
+
+  // 5d. Storefront Certificate Summary
+  const threshold = Math.ceil(totalCount / 2);
+  const certificate: CertificateSummary = {
+    eligible: mentionedCount >= threshold,
+    mentionedCount,
+    totalModels: totalCount,
+    threshold,
+    missingCountToQualify: Math.max(0, threshold - mentionedCount),
+    mentionedAiNames: surfaces.filter((s) => s.mentioned).map((s) => s.displayName),
+  };
+
   // 6. Next week 3 deterministic actions (NO LLM)
   const actions: string[] = [];
   const addUniqueAction = (sentence: string) => {
@@ -257,7 +351,12 @@ export function buildShopReport(input: BuildReportInput): ShopReport {
   }
 
   const topSourceDomain = graph?.sources?.[0]?.domain;
-  if (coMentionItems.length > 0 && topSourceDomain) {
+  if (sourceGap && sourceGap.missingDomains.length > 0) {
+    const topGap = sourceGap.missingDomains[0];
+    addUniqueAction(
+      `${sourceGap.competitorName}는 ${topGap.domain}(${topGap.surfaces}개 AI)에서 인용되지만 우리 가게는 빠져 있습니다. 이번 주 이 출처에 매장 정보·리뷰를 먼저 확보해 보세요.`
+    );
+  } else if (coMentionItems.length > 0 && topSourceDomain) {
     addUniqueAction(
       `${coMentionItems[0].name}가 함께 불립니다. 이 가게가 인용되는 출처(${topSourceDomain})에 우리도 실릴 수 있는지 확인하세요.`
     );
@@ -362,6 +461,9 @@ export function buildShopReport(input: BuildReportInput): ShopReport {
     },
     actions: actions.slice(0, 3),
     sources,
+    sourceGap,
+    questionBreakdown,
+    certificate,
     footerText: `측정 주 ${toWeek} · 출처: GenRank.com`,
   };
 }
