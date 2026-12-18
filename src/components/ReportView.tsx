@@ -47,8 +47,8 @@ export function ReportView({ report }: ReportViewProps) {
 
           <div className="flex items-center gap-2">
             {report.meta.isMock && (
-              <span className="print-hidden border border-stone-300 bg-stone-100 px-2 py-0.5 text-[11px] font-medium text-stone-600">
-                예시 데이터
+              <span className="border border-amber-600 bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-950">
+                예시 데이터 (실제 집계 아님)
               </span>
             )}
             <span className="border border-zinc-900 bg-stone-100 px-2.5 py-0.5 text-xs font-bold text-zinc-900">

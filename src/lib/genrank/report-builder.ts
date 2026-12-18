@@ -239,20 +239,26 @@ export function buildShopReport(input: BuildReportInput): ShopReport {
 
   // 6. Next week 3 deterministic actions (NO LLM)
   const actions: string[] = [];
+  const addUniqueAction = (sentence: string) => {
+    if (!actions.includes(sentence)) {
+      actions.push(sentence);
+    }
+  };
+
   const missingSurfaces = [...surfaces]
     .filter((s) => !s.mentioned)
     .sort((a, b) => b.weight - a.weight);
 
   if (missingSurfaces.length > 0) {
     const topMissing = missingSurfaces[0];
-    actions.push(
+    addUniqueAction(
       `${topMissing.displayName}에서 우리 이름이 안 나옵니다. 상호·주소·업종 표기를 그 AI가 잘 읽는 형태(정식 상호 + 지역 + 업종)로 홈페이지·플레이스에 통일해 보세요.`
     );
   }
 
   const topSourceDomain = graph?.sources?.[0]?.domain;
   if (coMentionItems.length > 0 && topSourceDomain) {
-    actions.push(
+    addUniqueAction(
       `${coMentionItems[0].name}가 함께 불립니다. 이 가게가 인용되는 출처(${topSourceDomain})에 우리도 실릴 수 있는지 확인하세요.`
     );
   }
@@ -272,13 +278,26 @@ export function buildShopReport(input: BuildReportInput): ShopReport {
     });
 
   if (!ownSiteCited && topSourceDomain) {
-    actions.push(
+    addUniqueAction(
       `우리 사이트가 인용되지 않습니다. ${topSourceDomain} 같은 곳에 소개·리뷰가 있는지 보고, 없으면 1건 만들어 두세요.`
     );
   }
 
-  while (actions.length < 3) {
-    actions.push('이번 주는 유지입니다. 다음 주 같은 자리에서 변화만 확인하세요.');
+  const hasPeersOrTopBrands =
+    (entity.peers?.length ?? 0) > 0 ||
+    coMentionItems.length > 0 ||
+    (matrix?.rows?.some((r) => r.id !== entity.id) ?? false);
+
+  if (actions.length <= 1 && hasPeersOrTopBrands) {
+    addUniqueAction(
+      '같은 업종 상위 가게와 소개 문구·리뷰 키워드를 나란히 비교해 빠진 표현을 점검해 보세요.'
+    );
+  }
+
+  if (actions.length < 3) {
+    addUniqueAction(
+      '이번 주는 유지입니다. 다음 주 같은 자리에서 변화만 확인하세요.'
+    );
   }
 
   // 7. Meta & Notices

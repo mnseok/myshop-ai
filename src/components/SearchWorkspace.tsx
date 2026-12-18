@@ -158,12 +158,13 @@ export function SearchWorkspace({ isMockMode }: SearchWorkspaceProps) {
               우리 가게, AI는 몇 등으로 말하나
             </h1>
           </div>
-          {isMockMode && (
-            <span className="border border-amber-400 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-900">
-              한국어 목업 데이터 실행 중
-            </span>
-          )}
         </div>
+
+        {isMockMode && (
+          <div className="mt-3 border border-amber-400 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-950">
+            예시 데이터 (실제 집계 아님) — 12/21 GenRank API 키 연동 전 미리보기 모드입니다.
+          </div>
+        )}
 
         <p className="mt-3 text-sm leading-relaxed text-stone-700">
           가게 이름 한 번으로 ChatGPT·네이버 AI 브리핑·네이버 AI탭·Claude·Gemini·구글 AI 개요 6곳 중
