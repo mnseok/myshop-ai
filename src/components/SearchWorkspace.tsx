@@ -171,6 +171,17 @@ export function SearchWorkspace({ isMockMode }: SearchWorkspaceProps) {
           어디서 언급되고 어디서 빠지는지 바로 확인하세요.
         </p>
 
+        <details className="print-hidden print:hidden mt-2.5 border border-stone-200 bg-stone-50/70 px-3.5 py-2 text-xs text-stone-700">
+          <summary className="cursor-pointer font-semibold text-zinc-800 select-none">
+            왜 이 리포트인가
+          </summary>
+          <p className="mt-1.5 leading-relaxed text-stone-600">
+            AI 노출을 추적하는 도구는 이미 여럿 있습니다. 대부분 마케터용 대시보드이고 월 구독입니다.
+            이 서비스는 GenRank 주간 인덱스를 사장님 언어로 번역해, 가게 이름 하나로 A4 한 장에
+            &ldquo;어느 AI가 우리를 빼는지&rdquo;와 &ldquo;다음 주에 할 일 3가지&rdquo;를 남깁니다.
+          </p>
+        </details>
+
         <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-2 sm:flex-row">
           <input
             type="text"
