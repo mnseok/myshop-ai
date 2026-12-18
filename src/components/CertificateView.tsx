@@ -1,7 +1,7 @@
 'use client';
 
 import QRCode from 'qrcode';
-import { useMemo } from 'react';
+import { normalizeLegacyReport } from '@/lib/genrank/normalize-report';
 import type { ShopReport } from '@/lib/genrank/types';
 
 interface CertificateViewProps {
@@ -38,18 +38,17 @@ function createQrSvgPath(value: string): { size: number; path: string } {
 }
 
 export function CertificateView({
-  report,
+  report: rawReport,
   sharePath,
   onSwitchToDiagnosis,
 }: CertificateViewProps) {
+  const report = normalizeLegacyReport(rawReport);
   const resolvedPath = sharePath || buildFallbackSharePath(report);
   const configuredOrigin = process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/+$/, '');
   const origin =
     configuredOrigin ||
     (typeof window !== 'undefined' ? window.location.origin : '');
   const verificationUrl = origin ? `${origin}${resolvedPath}` : resolvedPath;
-
-  const qrSvg = useMemo(() => createQrSvgPath(verificationUrl), [verificationUrl]);
 
   if (!report.certificate.eligible) {
     return (
@@ -114,6 +113,8 @@ export function CertificateView({
       </article>
     );
   }
+
+  const qrSvg = createQrSvgPath(verificationUrl);
 
   return (
     <article className="report-sheet certificate-sheet mx-auto w-full max-w-[820px] border-[3px] border-zinc-900 bg-white p-5 shadow-[0_8px_30px_rgba(24,24,27,0.06)] sm:p-8">

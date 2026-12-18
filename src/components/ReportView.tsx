@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { normalizeLegacyReport } from '@/lib/genrank/normalize-report';
 import type { ShopReport } from '@/lib/genrank/types';
 import { CertificateView } from './CertificateView';
 import { HistoryChart } from './HistoryChart';
@@ -10,7 +11,8 @@ interface ReportViewProps {
   sharePath?: string | null;
 }
 
-export function ReportView({ report, sharePath }: ReportViewProps) {
+export function ReportView({ report: rawReport, sharePath }: ReportViewProps) {
+  const report = normalizeLegacyReport(rawReport);
   const [activeTab, setActiveTab] = useState<'diagnosis' | 'certificate'>('diagnosis');
 
   const verdictStyles = {

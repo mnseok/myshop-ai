@@ -1,5 +1,9 @@
 import { neon } from '@neondatabase/serverless';
 import { getShopReport } from './genrank/client';
+import {
+  needsReportHydration,
+  normalizeLegacyReport,
+} from './genrank/normalize-report';
 import type { ShopReport } from './genrank/types';
 
 export interface SharedReportRecord {
@@ -303,7 +307,36 @@ export async function resolveSharedReport(
   const existing =
     (await shareStore.getById(rawId)) ?? (await shareStore.getById(decodedId));
   if (existing) {
-    return existing;
+    if (needsReportHydration(existing.report)) {
+      try {
+        const hydrated = await getShopReport({
+          entityId: existing.entityId,
+          categoryKey: existing.categoryKey,
+        });
+        void shareStore
+          .save({
+            entityId: hydrated.entity.id,
+            entitySlug: hydrated.entity.slug,
+            categoryKey: hydrated.entity.activeCategory.key,
+            report: hydrated,
+          })
+          .catch(() => undefined);
+        return {
+          ...existing,
+          report: hydrated,
+        };
+      } catch {
+        return {
+          ...existing,
+          report: normalizeLegacyReport(existing.report),
+        };
+      }
+    }
+
+    return {
+      ...existing,
+      report: normalizeLegacyReport(existing.report),
+    };
   }
 
   const [entityKey, categoryKey] = decodedId.split('--');
